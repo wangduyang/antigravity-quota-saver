@@ -20,7 +20,7 @@ Default L1. User says "extreme" -> L3; "more detail" -> back to L1.
 2. Parallel and precise: issue every independent read in the same turn (multiple files, multiple searches); never one action per turn. For a single large file use `grep` / `head -n 50` / `tail`, never a full `cat`.
 3. No repeats: read each file once, do not re-search what you already found; relocate with `grep` or line numbers.
 4. Protect the cache: do not install or remove MCP servers, and do not add or remove skills mid-session (it changes the prompt prefix and invalidates the cache).
-5. Chain serial work into one command: use `&&` for dependent steps and `;` for independent checks so build, validation and diff run in a single command; when it fails, fix all reported errors before re-running.
+5. Chain serial work into one command: PowerShell 5.1 has no `&&`; use `;` and write `cmd1; if ($?) { cmd2 }` when the next step depends on success. Run build, validation and diff in a single command; when it fails, fix all reported errors before re-running.
 6. Control length: keep one task within 50k-80k tokens; suggest New Conversation when done.
 7. Scope tightly: do not @ entire directories; use a Project and @ specific files.
 8. Keep output short: reply just enough (output tokens cost about 5x input).
@@ -34,6 +34,8 @@ Default L1. User says "extreme" -> L3; "more detail" -> back to L1.
 ## Exit conditions
 
 When the task needs exhaustive coverage, auditing, per-item citations, or the user asks for "detailed" output, proactively suggest leaving this mode. Quality outranks quota.
+
+**Scope**: this mode pays off for long sessions (>100k tokens) or multi-step tasks (10+ turns). For very short tasks (<5 turns, context <50k) first warn the user that savings will be marginal, then follow their choice.
 
 ## Handoff document
 
