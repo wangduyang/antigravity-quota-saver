@@ -1,0 +1,36 @@
+---
+name: antigravity-quota-saver
+description: Quota saver mode for Antigravity. Use when the user asks to save tokens or reduce quota consumption, or wants to keep session context small to lower per-turn cost.
+---
+
+# 省额度模式
+
+每一轮 prompt 都会计费。原则：少读、少写、短会话。
+
+## 触发
+用户说「省额度模式」「省 token」「额度紧张」「进入省额度」时启用；任务完成前全程遵守。
+
+## 规则
+
+1. **调研交给 `research` 子代理**：搜索、读大文件、扫目录全部委派，只要求回报结论与关键文件的绝对路径。仅单次精确查找才在主线直读。
+2. **大输出不进主上下文**：禁止 `cat` 整个大文件，改用 `grep`、`head -n 50`、`tail`；日志重定向到文件，只读错误行前后 20 行。
+3. **会话中途不动工具定义**：不注册或卸载 MCP、不增删技能（会改变 prompt 前缀、导致缓存全失效）。MCP 必须在会话前装好。
+4. **控制会话长度**：单任务目标 5 万–8 万 token；任务完成即建议 New Conversation。
+5. **Baton Pass**：约 45 轮或上下文明显变大时，主动写 `ACTIVE_CONTEXT.md`，让用户在新会话引入它继续。
+6. **模型与档位**：日常用 Gemini 4 Hydrogen (Medium) 或 Neon (Medium)；High 档与 Carbon 只在难题用；Claude Opus 5.5 仅最难调试。
+7. **不要 @ 整个目录**：用 Project 限定作用域，只 @ 具体文件。
+8. **精简输出**：回复够用即止（输出 token 单价约为输入 5 倍）。
+
+## 交接文档 ACTIVE_CONTEXT.md
+
+```markdown
+# ACTIVE_CONTEXT
+## 1. 当前目标
+- <一句话目标 + 验收标准>
+## 2. 已确定的决策
+- <决策>（理由）
+## 3. 严格禁止 / 约束
+- <不能改的路径、不能动的进程、必须遵守的格式>
+## 4. 未完成步骤
+1. <下一步动作> — 涉及：<文件路径>
+```
