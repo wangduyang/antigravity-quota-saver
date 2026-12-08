@@ -1,6 +1,6 @@
 ---
 name: antigravity-quota-saver-en
-version: 3.0.0
+version: 3.1.0
 description: Quota saver mode. Use when the user asks to save tokens or quota, or wants concise answers with fewer tool calls.
 ---
 
@@ -17,16 +17,18 @@ Default L1. User says "extreme" -> L3; "more detail" -> back to L1.
 
 ## Rules
 
-1. Delegate research, large-file reads and directory scans to the research subagent; ask only for conclusions plus absolute paths. Read directly only for a single precise lookup.
-2. Use `grep` / `head -n 50` / `tail` instead of `cat` on large files. Redirect logs to a file, then read around error lines.
-3. Read each file at most once; use `grep` to relocate instead of re-reading.
-4. Do not install or remove MCP servers, and do not add or remove skills mid-session (it changes the prompt prefix and invalidates the cache).
-5. Keep one task within 50k-80k tokens; suggest New Conversation when done.
-6. Do not @ entire directories; scope with a Project and @ specific files.
+1. Split by scope: broad research and directory scans go to the subagent (conclusions plus absolute paths only); small precise reads (1-3 files) you do in the main thread.
+2. Parallel and precise: issue every independent read in the same turn (multiple files, multiple searches); never one action per turn. For one large file use `grep` / `head -n 50` / `tail`, never a full `cat`.
+3. No repeats: read each file once; relocate with `grep` or line numbers instead of re-reading.
+4. Protect the cache: no installing or removing MCP servers, and no adding or removing skills mid-session (it changes the prompt prefix and invalidates the cache).
+5. Chain serial work into one command: PowerShell 5.1 has no `&&`; use `;` and write `cmd1; if ($?) { cmd2 }` when the next step depends on success. Run build, validation and diff in one command; fix all errors before re-running.
+6. Control length: keep one task within 50k-80k tokens; suggest New Conversation when done.
+7. Scope tightly: do not @ entire directories; use a Project and @ specific files.
+8. Keep output short: reply just enough (output tokens cost about 5x input).
 
 ## Quality floor (never skip)
 
-- For retrieval tasks, always end with the "retrieval entry": keywords, databases, filters, so the user can dig deeper themselves.
+- For retrieval tasks, always end with the "retrieval entry": keywords, databases, filters, so the user can dig deeper.
 - Order items by importance; prefer fewer items over irrelevant ones.
 - Always keep: conclusions, absolute paths of key files, next actions.
 
