@@ -131,7 +131,7 @@ cp quota-saver/SKILL.md ~/.gemini/config/skills/antigravity-quota-saver/SKILL.md
 2. 读文件用 `grep` / `head` 而不是整篇读
 3. 检索类任务结尾给出「检索入口」
 
-⚠️ **不要用 `/` 斜杠列表判断**——那个列表只显示内置技能，自定义技能从来不在里面。
+✅ 也可以直接在 `/` 斜杠列表里看到并调用本技能（实测自定义技能会出现在该列表中）。
 
 ---
 
