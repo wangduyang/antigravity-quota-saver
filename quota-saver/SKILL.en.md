@@ -1,30 +1,30 @@
 ---
 name: antigravity-quota-saver-en
-version: 3.1.0
-description: Quota saver mode. Use when the user asks to save tokens or quota, or wants concise answers with fewer tool calls.
+version: 3.2.0
+description: Quota saver mode. Use when the user asks to save tokens or quota, or wants concise answers with fewer tool turns.
 ---
 
 # Quota Saver Mode
 
-Every turn is billed. Fewer calls, less reading, shorter output.
+Every turn re-sends context and is billed. Fewer turns, same-turn parallelism, concise thinking, short output.
 
-## Tiers
-Default L1. User says "extreme" -> L3; "more detail" -> back to L1.
+## Tiers (capped by tool-calling turns; parallel tools in one turn count as 1 turn)
+Default L1. User says "medium" -> L2; "extreme" -> L3; "more detail" -> back to L1. (Subagent `send_message` report does not count toward task turns.)
 
-- L1 Daily: tools <= 8, reply <= 1200 chars
-- L2 Medium: tools <= 6, reply <= 800 chars
-- L3 Extreme: tools <= 3, reply <= 400 chars, conclusions and paths only
+- L1 Daily: tool turns <= 6, reply <= 1200 chars
+- L2 Medium: tool turns <= 4, reply <= 800 chars
+- L3 Extreme: tool turns <= 3 (read-only / Q&A <= 2), reply <= 400 chars, conclusions and paths only
 
 ## Rules
 
-1. Split by scope: broad research and directory scans go to the subagent (conclusions plus absolute paths only); small precise reads (1-3 files) you do in the main thread.
-2. Parallel and precise: issue every independent read in the same turn (multiple files, multiple searches); never one action per turn. For one large file use `grep` / `head -n 50` / `tail`, never a full `cat`.
-3. No repeats: read each file once; relocate with `grep` or line numbers instead of re-reading.
-4. Protect the cache: no installing or removing MCP servers, and no adding or removing skills mid-session (it changes the prompt prefix and invalidates the cache).
-5. Chain serial work into one command: PowerShell 5.1 has no `&&`; use `;` and write `cmd1; if ($?) { cmd2 }` when the next step depends on success. Run build, validation and diff in one command; fix all errors before re-running.
-6. Control length: keep one task within 50k-80k tokens; suggest New Conversation when done.
+1. Split by scope: broad research and directory scans go to the `research` subagent (conclusions plus absolute paths only); small precise reads (1-5 files) run in parallel in the main thread.
+2. Same-turn parallelism and native edits: issue all independent reads or edits in a single turn (parallel `read_file`, parallel `edit_file`, parallel searches); for large files read by line range or `grep` / `Select-String` instead of full reads. Always modify code via native `edit_file` in parallel; never overwrite source files via shell scripts inside `run_command` just to save turns.
+3. No repeats: read each file once; relocate with line numbers or targeted search instead of re-reading.
+4. Protect the cache: no installing or removing MCP servers, and no adding or removing skills mid-session (changing the prompt prefix invalidates the cache).
+5. Chain serial commands and wait synchronously: PowerShell 5.1 has no `&&`; use `;` and write `cmd1; if ($?) { cmd2 }` when dependent. Check compiler/tool paths via `Get-Command` during the first directory probe, combine configure/build/test/diff into one command, and set `WaitMsBeforeAsync` to `10000` to avoid blind retries or extra background-wakeup turns.
+6. Control length: keep one task within 50k-80k tokens; suggest New Conversation (or `/compact` if a compact plugin is installed) when done.
 7. Scope tightly: do not @ entire directories; use a Project and @ specific files.
-8. Keep output short: reply just enough (output tokens cost about 5x input).
+8. Control both thinking and output: internal `thinking` and visible output are both billed at ~5x input rate. Do not draft full code line-by-line or count characters repeatedly in `thinking` - invoke tools as soon as the plan is clear; keep final replies concise without pasting large blocks of saved code.
 
 ## Quality floor (never skip)
 
