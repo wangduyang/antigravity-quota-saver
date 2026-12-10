@@ -187,14 +187,6 @@ UTF-8 无 BOM，写完用 read_file 读回确认是文本而非 binary。
 
 ---
 
-## 让更多人看到 / Discoverability
-
-- 给本仓库加 **Topics**：`antigravity`、`google-antigravity`、`quota`、`skill`、`ai-cost`、`prompt-engineering`、`llm`（GitHub 仓库页 → 右侧齿轮 → Topics）
-- 给 repo 描述加上关键词：`Google Antigravity 省额度技能（Skill v3.2）：按轮次分档 + 双控思考与输出，C++ 实测吞吐 Token -52%、等效额度 -31%`
-- 在 Antigravity 相关社区（Reddit r/google_antigravity、V2EX、开发者论坛）分享实测表格——数字本身就是最好的传播点
-
----
-
 ## 许可
 
 MIT。
