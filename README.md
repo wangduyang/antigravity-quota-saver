@@ -1,15 +1,32 @@
-# antigravity-quota-saver
+﻿# Antigravity 省额度 Skill · Google Antigravity Quota Saver
 
-> 给 **Google Antigravity** 用的「省额度技能」：用 L1/L2/L3 分档约束工具调用次数、上下文读法与回复长度。
-> Antigravity 实测：完成同样的工程任务，**综合等效额度 -35.5%，工具调用 -62%，耗时 -60%**，且任务完成度 100%（`ctest` 通过）。
+> **给 [Google Antigravity](https://antigravity.google) 用的省额度技能（Skill）**：用 L1/L2/L3 三档约束工具调用次数、上下文读法与回复长度，同样的工程任务最多能帮你省下近一半额度。
+>
+> Antigravity 实测：完成同一工程任务，**综合等效额度 -45%，工具调用 -67%，模型轮次 -57%，耗时 -60%**，且任务完成度 100%（单测全过）。
 
-一句话原理：**额度大头是「对话历史长度 × 轮次」**——每轮都要把全部历史重新作为输入发送。省额度的关键是少轮次、少读、短输出。
+一句话原理：**额度大头是「对话历史长度 × 轮次」**——每一轮都要把全部历史重新作为输入发送。省额度的关键就是**少轮次、少读、短输出、保护缓存**。
+
+[English] A quota-saving skill for Google Antigravity. Tiered L1/L2/L3 budgets for tool calls, context reading and reply length — cut your AI quota by up to ~45% on real engineering tasks.
+
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Google%20Antigravity-blue)](https://antigravity.google)
+[![Quota](https://img.shields.io/badge/quota-%2D45%25-brightgreen)]()
+[![Tool calls](https://img.shields.io/badge/tool%20calls-%2D67%25-brightgreen)]()
+[![Turns](https://img.shields.io/badge/turns-%2D57%25-brightgreen)]()
+
+---
+
+## 这是什么 / What is this
+
+Google Antigravity 的额度是按 **token** 计费的，而且**没有手动 `/compact`**，只有自动截断。这个仓库提供一个可直接安装到 Antigravity 的 **Skill**（技能），通过一套行为约束，让 agent 在完成任务的同时把 token 消耗压到最低。
+
+关键词：`Antigravity` `Google Antigravity` `省额度` `省 token` `quota saver` `skill` `AI agent 省成本` `L1 L2 L3` `prompt cache`
 
 ---
 
 ## 效果（Antigravity 实测）
 
-测试任务：在已有 5 文件 C++17 工程上做 5 项功能扩展（`safe_div` / `mod` / `ipow` / `average` / `history` + CLI 参数 + 断言 ≥20 条），MSVC `cl` 编译并跑通单测。**三组都 100% 通过单测**，所以下面是同等完成度下的公平对比。
+测试任务：在已有 5 文件 C++17 工程上做 5 项功能扩展（`safe_div` / `mod` / `ipow` / `average` / `history` + CLI 参数 + 断言 ≥20 条），MSVC `cl` 编译并跑通单测。**三组都 100% 通过单测**，下面是同等完成度下的公平对比。
 
 | 指标 | 无技能（原始账单） | 无技能（公平修正） | **v3.1.0 · L1** | 真实节省（公平口径） |
 |---|---|---|---|---|
@@ -36,6 +53,7 @@
 - **质量没有让步**：三组都是 100% 通过单测。
 
 ---
+
 ## 快速开始
 
 ```bash
@@ -131,6 +149,14 @@ UTF-8 无 BOM，写完用 read_file 读回确认是文本而非 binary。
 ```
 
 另一个坑：如果 Antigravity 的工作区设成用户主目录，它会额外扫描 `~/.agents/skills/`（Codex/DSH 的共用技能库，几十个），每轮都计费。想让 Antigravity 只用本项目技能，就把工作区指向真实项目目录。
+
+---
+
+## 让更多人看到 / Discoverability
+
+- 给本仓库加 **Topics**：`antigravity`、`google-antigravity`、`quota`、`skill`、`ai-cost`、`prompt-engineering`、`llm`（GitHub 仓库页 → 右侧齿轮 → Topics）
+- 给 repo 描述加上关键词：`Google Antigravity 省额度技能（Skill）：L1/L2/L3 分档，工具调用与输出预算，实测 -45% 额度`
+- 在 Antigravity 相关社区（Reddit r/google_antigravity、V2EX、开发者论坛）分享实测表格——数字本身就是最好的传播点
 
 ---
 
