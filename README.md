@@ -18,7 +18,7 @@
 
 ## 这是什么 / What is this
 
-Google Antigravity 的额度是按 **token** 计费的，而且**没有手动 `/compact`**，只有自动截断。这个仓库提供一个可直接安装到 Antigravity 的 **Skill**（技能），通过一套行为约束，让 agent 在完成任务的同时把 token 消耗压到最低。
+Google Antigravity 的额度是按 **token** 计费的，而且**上下文管理机制是「有自动压缩、没官方手动命令」**（详见下文「上下文管理现状」）。这个仓库提供一个可直接安装到 Antigravity 的 **Skill**（技能），通过一套行为约束，让 agent 在完成任务的同时把 token 消耗压到最低。
 
 关键词：`Antigravity` `Google Antigravity` `省额度` `省 token` `quota saver` `skill` `AI agent 省成本` `L1 L2 L3` `prompt cache`
 
@@ -110,7 +110,18 @@ cp quota-saver/SKILL.md ~/.gemini/config/skills/antigravity-quota-saver/SKILL.md
 
 ## 为什么额度消耗这么快
 
-Antigravity 没有手动 `/compact`，只有自动截断。所以控制额度只能靠约束 agent 的行为：**少轮次、短上下文、保护缓存**。
+### 上下文管理现状
+
+Antigravity 的上下文管理现状（截至 2026 年 12 月）：
+
+| 能力 | 现状 |
+|---|---|
+| **自动压缩** | 有，且**不可关闭、不可配置阈值**（社区对"压缩得太早、把关键约束压没了"抱怨很多） |
+| **官方 `/compact`** | **没有**。官方 CLI 文档 29 条斜杠命令里没有它，论坛至今仍在提这个需求 |
+| **社区插件版 `/compact`** | **有**。通过调用内部压缩 hook + 打开 `enable-compact-slash-command` 实验开关实现（如 `bettergravity` 的 compact 插件） |
+| 官方相关命令 | `/context`（上下文用量面板）、`/fork`、`/rewind`、`/clear` |
+
+所以：**如果你装了 compact 插件，`/compact` 是能用的**；没装就只能靠「约束 agent 行为 + 开新会话」。
 
 最容易忽视的一点：**会话中途装卸 MCP 工具会让 prompt 前缀变化，缓存全部失效**，之后每轮都按全价计费——这比「回复太长」贵得多。
 

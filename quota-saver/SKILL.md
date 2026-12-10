@@ -1,4 +1,4 @@
----
+﻿---
 name: antigravity-quota-saver
 version: 3.1.0
 description: Quota saver mode for Antigravity. Use when the user asks to save tokens or reduce quota consumption, or wants shorter answers with fewer tool calls.
@@ -22,7 +22,7 @@ description: Quota saver mode for Antigravity. Use when the user asks to save to
 3. **不重复**：同一文件只读一次，已搜过的内容不再重搜；再需定位用 `grep` 或行号。
 4. **保护缓存**：会话中途不装/卸 MCP、不增删技能（改变 prompt 前缀会让缓存全失效）。
 5. **串行压成一条命令**：PowerShell 5.1 不支持 `&&`，用 `;` 串联，依赖前一步成功时写 `cmd1; if ($?) { cmd2 }`；构建、验证、diff 尽量在一条命令内完成，失败时一次修完再重跑。
-6. **控制长度**：单任务 5–8 万 token，完成即建议 New Conversation。
+6. **控制长度**：单任务 5–8 万 token，完成即建议 New Conversation；若已装 compact 插件，也可建议 `/compact`。
 7. **限定作用域**：不 @ 整个目录，用 Project 限定，只 @ 具体文件。
 8. **精简输出**：回复写够用即止（输出 token 单价约为输入 5 倍）。
 
