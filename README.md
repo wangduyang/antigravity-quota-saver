@@ -1,15 +1,15 @@
 # Antigravity 省额度 Skill · Google Antigravity Quota Saver
 
-> **给 [Google Antigravity](https://antigravity.google) 用的省额度技能（Skill `v3.2.0`）**：按 **L1 / L2 / L3 工具轮次**分档，配合**同轮并行原生编辑**与**思考 + 输出双控**，在保证代码与单测 100% 无损通过的前提下，大幅压降上下文重刷轮次与高价输出 Token。
+> **给 [Google Antigravity](https://antigravity.google) 用的省额度技能（Skill `v3.3.0`）**：按 **L1 / L2 / L3 工具轮次**分档，配合**同轮并行原生编辑**与**思考 + 输出双控**，在保证代码与单测 100% 无损通过的前提下，大幅压降上下文重刷轮次与高价输出 Token。
 >
 > C++17 工程四档 A/B 实测（`v3.2.0`）：**总吞吐 Token 直降 43.9%–51.6%、工具步骤减少 40.7%–59.3%、模型轮次减少 43.8%–50.0%、综合等效计费额度节省 26.0%–30.7%**，四档单测通过率均 **100%**。
 
 一句话原理：**额度大头是「对话历史长度 × 轮次 + 5× 高单价思考与输出」**——每一轮都会重刷全部上下文历史，而内部 `thinking` 与可见回复均按高单价计费。省额度的关键就是**少轮次、同轮并行、短思考、短输出、保护缓存**。
 
-[English] A quota-saving skill (`v3.2.0`) for Google Antigravity. Turn-based L1/L2/L3 budgets, same-turn parallel native edits, and dual thinking/output control — cutting total token throughput by ~44%–52%, tool steps by ~41%–59%, and weighted quota cost by ~26%–31% on real C++17 engineering + unit-test builds with 100% test pass rate.
+[English] A quota-saving skill (`v3.3.0`) for Google Antigravity. Turn-based L1/L2/L3 budgets, same-turn parallel native edits, and dual thinking/output control — cutting total token throughput by ~44%–52%, tool steps by ~41%–59%, and weighted quota cost by ~26%–31% on real C++17 engineering + unit-test builds with 100% test pass rate.
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v3.2.0-orange)](quota-saver/SKILL.md)
+[![Version](https://img.shields.io/badge/version-v3.3.0-orange)](quota-saver/SKILL.md)
 [![Platform](https://img.shields.io/badge/platform-Google%20Antigravity-blue)](https://antigravity.google)
 [![Quota](https://img.shields.io/badge/quota-%2D31%25-brightgreen)]()
 [![Tool steps](https://img.shields.io/badge/tool%20steps-%2D59%25-brightgreen)]()
@@ -107,23 +107,23 @@ cp quota-saver/SKILL.md ~/.gemini/config/skills/antigravity-quota-saver/SKILL.md
 
 看这四条行为：
 
-1. 大范围调研主动交给 `research` 子代理，小范围多文件同轮并行 `read_file`
-2. 改代码走同轮并行原生 `edit_file`（不拿脚本拼字符串盲写源码）
-3. 构建与单测用 `; if ($?)` 压进单条同步命令（`WaitMsBeforeAsync: 10000`）
+1. 大范围调研、多图/长会话看图主动交给子代理，小范围多文件同轮并行原生 `read_file`（0 云端审查，不起 shell 读文本）
+2. 改代码走同轮并行原生 `edit_file`（不拿脚本拼字符串盲写源码，不单独发状态更新空轮）
+3. 构建与单测用 `; if ($?)` 压进单条同步命令（`WaitMsBeforeAsync: 10000`，静默/截尾控在 `<8 KB` 防转存多刷一轮）
 4. 检索类任务结尾给出「检索入口」
 
 ---
 
-## 技能做了什么（`v3.2.0`）
+## 技能做了什么（`v3.3.0`）
 
 | 规则 | 省什么 |
 |---|---|
-| 调研 / 扫大目录交给 `research` 子代理 | 主线程上下文累积 |
-| 同轮并行 `read_file` / 并行原生 `edit_file` | **轮次**（避免多轮重刷 2–4 万历史缓存）+ 保住 IDE Diff |
-| 大文件按行号或 `Select-String` 局部读取 | 单轮输入体积 |
-| 同一文件只读一次 | 重复输入开销 |
-| 会话中途不装卸 MCP、不增删技能 | **Prompt 缓存命中率**（避免打穿前缀全价重算） |
-| 首探顺带 `Get-Command` 查编译器 + 构建单测单命令同步等待（`10000ms`） | 报错重试轮次 + 后台异步唤醒额外轮次 |
+| 调研 / 扫大目录 / **长会话与批量看图**交给子代理 | 主线程上下文累积 + **防大图击穿 Prompt 缓存** |
+| **内置 `read_file`（≤800 行）优先**，禁无故起 shell 读文件 | **0 云端安全审查**（避开 shell 触发的后台重审隐形扣额） |
+| 同轮并行 `read_file` / 并行原生 `edit_file`（禁单独发状态空轮） | **轮次**（避免多轮重刷 2–4 万历史缓存）+ 保住 IDE Diff |
+| 同一文件只读一次，大文件按 `StartLine`/`EndLine` 局部读 | 重复输入与单轮体积 |
+| 中途不装卸 MCP/技能、不切模型/推理强度/Plan 模式 | **Prompt 缓存命中率**（避免前缀或桌面端缓存重置） |
+| 首探 `Get-Command` + 构建单命令同步等待（`10000ms`）+ **输出 `<8 KB`** | 防盲跑重试、防后台唤醒、**防超 10 KB 转存临时文件多跑一轮** |
 | 单任务 5–8 万 token，完成即建议 New Conversation / `/compact` | 长会话滚雪球 |
 | **双控内部 `thinking` 与可见回复** | **5× 高单价输出 Token** |
 
@@ -160,7 +160,8 @@ Antigravity 的上下文管理现状（截至 2026 年 12 月）：
 | v2.2 | 修 PowerShell 5.1 语法，加适用范围提示 |
 | v3.0 | 精简为最短 6 条规则 |
 | v3.1 | 回到 8 条规则 + 修正 `&&` 语法 |
-| **v3.2** | **按工具轮次分档 + 强制同轮并行原生 `edit_file` + 双控 `thinking` 与回复 + 首探环境与 `10000ms` 同步构建** |
+| v3.2 | 按工具轮次分档 + 强制同轮并行原生 `edit_file` + 双控 `thinking` 与回复 + 首探环境与 `10000ms` 同步构建 |
+| **v3.3** | **融合宿主级底层机制：内置 `read_file` 零审查优先、终端 `<8 KB` 防转存溢出、长会话读图隔离、禁状态空轮与中途切模型重置缓存** |
 
 ---
 

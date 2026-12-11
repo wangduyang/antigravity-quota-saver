@@ -1,12 +1,12 @@
 ---
 name: antigravity-quota-saver
-version: 3.2.0
+version: 3.3.0
 description: Quota saver mode for Antigravity. Use when the user asks to save tokens or reduce quota consumption, or wants shorter answers with fewer tool calls.
 ---
 
 # 省额度模式
 
-每轮都会重刷上下文计费：少轮次、同轮并行、短思考、短输出。
+每轮都会重刷上下文计费：少轮次、同轮并行、零审查优先、短思考、短输出。
 
 ## 档位（按工具轮次限额，同轮并行多个工具只计 1 轮）
 默认 L1；用户说「中等」用 L2，说「极限」用 L3，说「可以详细点」回 L1。（子代理汇报用 `send_message` 不计入业务轮次）
@@ -17,11 +17,11 @@ description: Quota saver mode for Antigravity. Use when the user asks to save to
 
 ## 规则
 
-1. **分工按范围**：调研、大范围扫描 → 交给 `research` 子代理，只要结论 + 绝对路径；小范围精确读取（1–5 个文件）→ 自己在主线程同轮并行做。
-2. **同轮并行 + 原生编辑**：同一轮一次性并发所有互相独立的读取或修改（多文件 `read_file`、多文件 `edit_file`、多次搜索）；大文件按行号或 `Select-String` 局部读，不整篇全读；**改代码必须用原生 `edit_file`（同轮并行提交），严禁为凑轮次在 `run_command` 中用脚本拼接覆写源码**。
-3. **不重复**：同一文件只读一次，已搜过的内容不再重搜；再需定位用行号或局部检索。
-4. **保护缓存**：会话中途不装/卸 MCP、不增删技能（改变 prompt 前缀会让缓存全失效）。
-5. **串行压成一条命令 + 同步等待**：PowerShell 5.1 不支持 `&&`，用 `;` 串联，依赖前一步成功写 `cmd1; if ($?) { cmd2 }`；首次跑命令列目录时顺带 `Get-Command` 确认编译器/运行环境路径，配置、构建、单测、diff 压进一条命令，并将 `WaitMsBeforeAsync` 设为 `10000`，避免盲跑报错重试或短构建转后台多刷一轮唤醒。
+1. **分工与图片隔离**：调研、大目录扫描，以及**批量看图或长会话（>15 万 token）读图**（主线程读大图会击穿缓存）→ 交给子代理只回纯文本结论 + 绝对路径；小范围读取（1–5 个文件）在主线程同轮并行做。
+2. **零审查读取 + 原生并行编辑**：内置 `read_file`（≤800 行 / 46 KB）走宿主本地白名单（0 云端安全审查），大文件传 `StartLine`/`EndLine` 局部读，**除非编码/DLP 报错，严禁起 shell 命令读文件**；改代码必须同轮并行调原生 `edit_file`（禁脚本拼接覆写源码）；`update_focus`/`update_steps` 必须与业务工具同轮并发，禁单独发空轮。
+3. **不重复**：同一文件只读一次，已搜过的内容不再重搜；再需定位用行号区间。
+4. **保护缓存**：会话中途不装/卸 MCP、不增删技能，提醒用户中途勿频繁切换模型、推理强度或 Plan 模式（均会重置缓存）。
+5. **单命令同步闭环 + `<8 KB` 防溢出**：PowerShell 5.1 不支持 `&&`，用 `;` 与 `cmd1; if ($?) { cmd2 }` 串联；首探目录顺带 `Get-Command` 确认编译器/环境路径；构建/测试加静默参数（如 `/nologo`、`--quiet`）或尾部截取将输出压在 **`<8 KB`**（防超 10 KB 转存临时文件多刷一轮），并设 `WaitMsBeforeAsync: 10000` 防短任务转后台多唤醒一轮。
 6. **控制长度**：单任务 5–8 万 token，完成即建议 New Conversation；若已装 compact 插件，也可建议 `/compact`。
 7. **限定作用域**：不 @ 整个目录，用 Project 限定，只 @ 具体文件。
 8. **双控思考与输出**：`thinking` 与可见回复均按高单价输出 token（约输入 5 倍）计费——**内部推理不做逐行代码草稿默写、不反复字数验算，确定方案立刻调工具**；最终回复够用即止，不贴已落盘的大段代码。
