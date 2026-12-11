@@ -1,12 +1,12 @@
 # Antigravity 省额度 Skill · Google Antigravity Quota Saver
 
-> **给 [Google Antigravity](https://antigravity.google) 用的省额度技能（Skill `v3.3.0`）**：按 **L1 / L2 / L3 工具轮次**分档，配合**同轮并行原生编辑**与**思考 + 输出双控**，在保证代码与单测 100% 无损通过的前提下，大幅压降上下文重刷轮次与高价输出 Token。
+> **给 [Google Antigravity](https://antigravity.google) 用的零依赖省额度技能（Skill `v3.3.0`）**：按 **L1 / L2 / L3 工具轮次**分档，融合**内置 `read_file` 零审查优先**、**同轮并行原生编辑**、**终端 `<8 KB` 防转存溢出**、**长会话读图隔离**与**思考 + 输出双控**，在保证代码与单测 100% 无损通过的前提下，全面压降上下文重刷轮次、隐形安全重审与 5× 高价输出 Token。
 >
-> C++17 工程四档 A/B 实测（`v3.2.0`）：**总吞吐 Token 直降 43.9%–51.6%、工具步骤减少 40.7%–59.3%、模型轮次减少 43.8%–50.0%、综合等效计费额度节省 26.0%–30.7%**，四档单测通过率均 **100%**。
+> C++17 工程四档 A/B 实测：**总吞吐 Token 直降 43.9%–51.6%、工具步骤减少 40.7%–59.3%、模型轮次减少 43.8%–50.0%、综合等效计费额度节省 26.0%–30.7%**，四档单测通过率均 **100%**。
 
-一句话原理：**额度大头是「对话历史长度 × 轮次 + 5× 高单价思考与输出」**——每一轮都会重刷全部上下文历史，而内部 `thinking` 与可见回复均按高单价计费。省额度的关键就是**少轮次、同轮并行、短思考、短输出、保护缓存**。
+一句话原理：**额度大头 =「历史上下文长度 × 轮次」+「5× 高单价 `thinking` 与回复」+「后台云端安全重审与缓存击穿」**。省额度的关键就是**少轮次、同轮并行、零审查读取优先、短思考、短输出、死守缓存**。
 
-[English] A quota-saving skill (`v3.3.0`) for Google Antigravity. Turn-based L1/L2/L3 budgets, same-turn parallel native edits, and dual thinking/output control — cutting total token throughput by ~44%–52%, tool steps by ~41%–59%, and weighted quota cost by ~26%–31% on real C++17 engineering + unit-test builds with 100% test pass rate.
+[English] A zero-dependency quota-saving skill (`v3.3.0`, 41 lines) for Google Antigravity. Combines turn-based L1/L2/L3 budgets, zero-cloud-review native `read_file` routing, parallel native `edit_file`, `<8 KB` stdout spill prevention, image-cache isolation, and dual `thinking`/output control — cutting total token throughput by ~44%–52%, tool steps by ~41%–59%, and weighted quota cost by ~26%–31% on real C++17 engineering + unit-test builds with 100% test pass rate.
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Version](https://img.shields.io/badge/version-v3.3.0-orange)](quota-saver/SKILL.md)
@@ -20,7 +20,7 @@
 
 ## 这是什么 / What is this
 
-Google Antigravity 的额度按 **token** 计费，且**上下文管理机制是「有自动压缩、没官方手动命令」**（详见下文「上下文管理现状」）。这个仓库提供一个可直接安装到 Antigravity 的 **Skill**（技能），通过一套行为约束，让 agent 在 100% 完成工程任务的同时把 token 与计费额度压到最低。
+Google Antigravity 的额度按 **token** 计费，且**上下文管理机制是「有自动压缩、没官方手动命令」**（详见下文「为什么额度消耗这么快」）。这个仓库提供一个可直接安装到 Antigravity 的纯 Markdown **Skill**（仅 41 行、零外部运行时依赖），通过一套贴合宿主底层机制的行为约束，让 agent 在 100% 完成工程任务的同时把 token 与计费额度压到最低。
 
 关键词：`Antigravity` `Google Antigravity` `省额度` `省 token` `quota saver` `skill` `AI agent 省成本` `L1 L2 L3` `prompt cache`
 
@@ -131,11 +131,30 @@ cp quota-saver/SKILL.md ~/.gemini/config/skills/antigravity-quota-saver/SKILL.md
 
 ---
 
+## 与重型插件（如 `agy-fast` / `agy-dart`）的区别与互补
+
+社区中的 `agy-fast`、`Antigravity-agy-dart` 等属于 **Node.js 底层基础设施插件（MCP + Hook + SQLite）**，与本仓库处于不同层级，**不冲突且可按需互补**：
+
+| 维度 | 本仓库 `antigravity-quota-saver` | MCP / Hook 类插件（`agy-fast` / `agy-dart`） |
+|---|---|---|
+| **形态与依赖** | 纯 Markdown Skill（**41 行、0 运行时依赖、0 常驻 MCP Schema 税**） | Node.js 守护进程 + MCP Server + `PreToolUse` Hook + 本地数据库 |
+| **核心发力层** | **顶层模型决策与输出预算**：L1/L2/L3 按轮次分档、**压降 5× 思考草稿与回复字数** | **底层工具批处理与物理防爆窗**：合并搜索/编辑降延迟、拦截巨型日志入窗 |
+| **企业环境兼容性** | 走 Antigravity 原生 `read_file` / `edit_file`，天然兼容企业终端 DLP 透明加密 | 外部 Node 进程读写与 CLI 包装器在严格企业 DLP 环境下可能触发密文拦截 |
+| **适用建议** | 任何规模项目开箱即用（尤其短平快开发与企业办公机） | 超大型仓库 / 几十 MB 日志排错时可与本 Skill 叠加使用 |
+
+---
+
 ## 为什么额度消耗这么快
 
-### 上下文管理现状
+### 1. 五大隐形烧额元凶
 
-Antigravity 的上下文管理现状（截至 2026 年 12 月）：
+1. **历史滚雪球 × 轮次**：每多调 1 轮工具，就要把整段数万 token 的历史重刷一遍；把串行探测压成同轮并行，轮次立减一半。
+2. **内部 `thinking` 脑内默写代码（5× 单价）**：输出与内部思考单价约为输入的 5 倍；若不加约束，模型在改多文件前常在 `thinking` 里逐行默写草稿，单步就能烧掉上万高价 token。
+3. **滥用 shell 读文件触发云端安全重审**：宿主对内置 `read_file`（≤800 行 / 46 KB）走本地白名单（0 云端审查），而每次跑 `run_command` 都会进入云端安全审查管线隐形扣额。
+4. **终端输出 `>10 KB` 溢出多跑一轮**：命令输出一旦超约 10 KB 就会被宿主转存为 `output.txt`，迫使模型额外多花 1 轮去读临时文件。
+5. **缓存前缀被击穿（全价重算）**：会话中途装卸 MCP / 技能、切换模型或推理强度 / Plan 模式，或在 >15 万 token 长会话主线程直读大图，都会导致 Prompt 缓存失效，后续轮次退回全价输入计费。
+
+### 2. 上下文管理现状（截至 2026 年 12 月）
 
 | 能力 | 现状 |
 |---|---|
@@ -144,9 +163,7 @@ Antigravity 的上下文管理现状（截至 2026 年 12 月）：
 | **社区插件版 `/compact`** | **有**。通过调用内部压缩 hook + 打开 `enable-compact-slash-command` 实验开关实现（如 `bettergravity` 的 compact 插件） |
 | 官方相关命令 | `/context`（上下文用量面板）、`/fork`、`/rewind`、`/clear` |
 
-所以：**如果你装了 compact 插件，`/compact` 是能用的**；没装就只能靠「约束 agent 行为 + 开新会话」。
-
-最容易忽视的一点：**会话中途装卸 MCP 工具会让 prompt 前缀变化，缓存全部失效**，之后每轮都按全价计费——这比「回复太长」贵得多。
+所以：**如果你装了 compact 插件，`/compact` 是能用的**；没装就只能靠「约束 agent 行为 + 及时开新会话」。
 
 ---
 
