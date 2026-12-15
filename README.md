@@ -1,12 +1,14 @@
 # Antigravity 省额度 Skill · Google Antigravity Quota Saver
 
+**简体中文** | [English](README.en.md)
+
 > **给 [Google Antigravity](https://antigravity.google) 用的零依赖省额度技能（Skill `v3.3.0`）**：按 **L1 / L2 / L3 工具轮次**分档，融合**内置 `read_file` 零审查优先**、**同轮并行原生编辑**、**终端 `<8 KB` 防转存溢出**、**长会话读图隔离**与**思考 + 输出双控**，在保证代码与单测 100% 无损通过的前提下，全面压降上下文重刷轮次、隐形安全重审与 5× 高价输出 Token。
 >
 > C++17 工程四档 A/B 实测：**总吞吐 Token 直降 43.9%–51.6%、工具步骤减少 40.7%–59.3%、模型轮次减少 43.8%–50.0%、综合等效计费额度节省 26.0%–30.7%**，四档单测通过率均 **100%**。
 
 一句话原理：**额度大头 =「历史上下文长度 × 轮次」+「5× 高单价 `thinking` 与回复」+「后台云端安全重审与缓存击穿」**。省额度的关键就是**少轮次、同轮并行、零审查读取优先、短思考、短输出、死守缓存**。
 
-[English] A zero-dependency quota-saving skill (`v3.3.0`, 41 lines) for Google Antigravity. Combines turn-based L1/L2/L3 budgets, zero-cloud-review native `read_file` routing, parallel native `edit_file`, `<8 KB` stdout spill prevention, image-cache isolation, and dual `thinking`/output control — cutting total token throughput by ~44%–52%, tool steps by ~41%–59%, and weighted quota cost by ~26%–31% on real C++17 engineering + unit-test builds with 100% test pass rate.
+👉 Looking for English documentation? Read **[README.en.md](README.en.md)**.
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Version](https://img.shields.io/badge/version-v3.3.0-orange)](quota-saver/SKILL.md)
